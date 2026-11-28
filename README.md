@@ -1,30 +1,27 @@
 # FlashPort MCP
 
-Ephemeral, AI-agent-friendly tunnels for local dev — expose a localhost port, inspect traffic, replay webhooks, then auto-destroy. Built for Cursor, Claude Desktop, Claude Code, Windsurf, and any MCP client.
+Ephemeral, AI-agent-friendly localhost tunneling for MCP clients. Expose a local port, inspect and replay HTTP traffic, then auto-expire tunnels so you stay in your IDE.
 
-## Why FlashPort?
+## Getting Started
 
-- **Stay in your IDE**: no separate `ngrok` terminal juggling.
-- **Ephemeral by default**: tunnels auto-kill after a TTL (default 15 min, max 60).
-- **Inspect + replay**: see captured requests/responses and replay them to your local app.
-- **Two modes**: public webhook URLs (`public`) or zero-trust tailnet sharing (`p2p` via Tailscale/tsnet).
+### Prerequisites
+- Go 1.23+ (for building from source)
+- [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/) on `PATH` for `mode: "public"` (quick tunnels)
+- A Tailscale auth key (`TS_AUTHKEY` or `FLASHPORT_TS_KEY`) for `mode: "p2p"`
 
-## Install
-
-### npx (recommended)
+### Installation
 ```bash
+# Run via npx (downloads/runs the appropriate binary)
 npx -y flashport-mcp
 
-Homebrew (once tap is published)
-
-brew install flashport-mcp/tap/flashport-mcp
-
-Go install
-
+# Or install with Go
 go install github.com/bigwalkdoe/flashport-mcp/cmd/flashport-mcp@latest
+```
 
-MCP client config
-Claude Desktop / Cursor (.cursor/mcp.json or claude_desktop_config.json):
+### Usage
+Add to your MCP client config (example: Cursor `.cursor/mcp.json` or Claude Desktop config):
+
+```json
 {
   "mcpServers": {
     "flashport": {
@@ -36,56 +33,35 @@ Claude Desktop / Cursor (.cursor/mcp.json or claude_desktop_config.json):
     }
   }
 }
+```
 
-## Tools (MCP)
-- `expose_local_port` — open a tunnel to `127.0.0.1:<port>`
-  - args: `port` (int, required), `mode` (`"public"`|`"p2p"`, default `"public"`), `ttl_minutes` (1–60, default 15), `max_requests` (int, optional)
-- `inspect_traffic` — list recent captured requests
-  - args: `tunnel_id` (required), `limit` (1–50, default 5), `status_filter` (`"all"`|`"errors_only"`, default `"all"`)
-- `replay_request` — replay a captured request to your local app
-  - args: `tunnel_id`, `request_id`, `override_body` (optional string)
-- `list_tunnels` — list active tunnels (no args)
-- `kill_tunnel` — stop a tunnel
-  - args: `tunnel_id` (or `"all"`)
+**Tools (MCP):**
+- `expose_local_port` — open a tunnel to `127.0.0.1:<port>` (`mode`: `public`|`p2p`, `ttl_minutes` 1–60, optional `max_requests`)
+- `inspect_traffic` — list captured requests (`tunnel_id`, `limit`, `status_filter`: `all`|`errors_only`)
+- `replay_request` — replay a captured request (`tunnel_id`, `request_id`, optional `override_body`)
+- `list_tunnels` — list active tunnels
+- `kill_tunnel` — stop a tunnel (`tunnel_id` or `all`)
 
-### Example tool calls (conceptual)
+**Example (conceptual):**
 ```json
 { "name": "expose_local_port", "arguments": { "port": 3000, "mode": "public", "ttl_minutes": 15 } }
 ```
-```json
-{ "name": "inspect_traffic", "arguments": { "tunnel_id": "fp_ab12cd34ef56", "limit": 10 } }
+
+## Development
+
+### Running tests
+```bash
+go test ./...
+```
+(Tests may be added; the MVP focuses on core proxy/tunnel flows.)
+
+### Building
+```bash
+go build ./cmd/flashport-mcp
 ```
 
-## Modes
-### Public (webhooks)
-- Starts a local HTTP listener for inspection, then runs `cloudflared tunnel --url http://127.0.0.1:<that-port>` and parses a `trycloudflare.com` URL from output.
-- **Requires** `cloudflared` installed and on `PATH`.
-- Traffic flow: Internet → Cloudflare quick tunnel → FlashPort inspector → `http://127.0.0.1:<your-port>`.
+### Contributing
+Issues and pull requests are welcome. Please keep changes consistent with the existing Go layout under `cmd/` and `internal/`.
 
-### P2P (zero-trust)
-- Uses Tailscale `tsnet` (ephemeral node). Set `TS_AUTHKEY` or `FLASHPORT_TS_KEY`.
-- Node is removed when the tunnel stops/expires.
-
-Security notes
-• FlashPort only forwards to 127.0.0.1 / ::1 targets (by design in this implementation).
-• Sensitive headers are redacted in inspect_traffic output (Authorization, Cookie, Set-Cookie, X-Api-Key, Proxy-Authorization).
-• Captured bodies are capped (256 KB) and stored in a small ring buffer (50 per tunnel).
-
-Development
-go build ./cmd/flashport-mcp
-
-License
-MIT (see LICENSE if added).
-
----
-
-## Troubleshooting
-- **Public mode: “failed to start cloudflared…”** — install Cloudflare Tunnel (`cloudflared`) and ensure it’s on `PATH`. Quick tunnels must be allowed in your environment/network.
-- **Public mode: timeout waiting for URL** — `cloudflared` output format can change; check logs manually by running `cloudflared tunnel --url http://127.0.0.1:3000` and verify a `trycloudflare.com` URL appears.
-- **P2P mode: missing auth key** — set `TS_AUTHKEY` (or `FLASHPORT_TS_KEY`) in the MCP server `env` config.
-- **No traffic captured** — confirm your app listens on `127.0.0.1` (or localhost) on the exposed port and that requests go through the provided tunnel URL.
-
-## Notes (MVP)
-- Public mode relies on `cloudflared` for quick tunnels (no accounts) in the current implementation.
-- P2P mode requires a Tailscale auth key for ephemeral nodes.
-
+## License
+MIT
