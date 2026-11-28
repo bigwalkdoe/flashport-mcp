@@ -21,7 +21,7 @@ brew install flashport-mcp/tap/flashport-mcp
 
 Go install
 
-go install github.com/example/flashport-mcp/cmd/flashport-mcp@latest
+go install github.com/bigwalkdoe/flashport-mcp/cmd/flashport-mcp@latest
 
 MCP client config
 Claude Desktop / Cursor (.cursor/mcp.json or claude_desktop_config.json):

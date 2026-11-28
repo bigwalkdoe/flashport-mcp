@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/example/flashport-mcp/internal/proxy"
-	"github.com/example/flashport-mcp/internal/tunnel"
+	"github.com/bigwalkdoe/flashport-mcp/internal/proxy"
+	"github.com/bigwalkdoe/flashport-mcp/internal/tunnel"
 )
 
 type Handlers struct {

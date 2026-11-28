@@ -10,8 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/example/flashport-mcp/internal/mcp"
-	"github.com/example/flashport-mcp/internal/tunnel"
+	"github.com/bigwalkdoe/flashport-mcp/internal/mcp"
+	"github.com/bigwalkdoe/flashport-mcp/internal/tunnel"
 )
 
 type JSONRPCRequest struct {

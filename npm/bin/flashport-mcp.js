@@ -25,7 +25,7 @@ const child = spawn(bin, [], { stdio: "inherit", env: process.env });
 child.on("exit", (code) => process.exit(code ?? 0));
 child.on("error", (err) => {
   console.error("Failed to start flashport-mcp:", err.message);
-  console.error("Install it via: go install github.com/example/flashport-mcp/cmd/flashport-mcp@latest");
+  console.error("Install it via: go install github.com/bigwalkdoe/flashport-mcp/cmd/flashport-mcp@latest");
   console.error("Or download from GitHub releases.");
   process.exit(1);
 });

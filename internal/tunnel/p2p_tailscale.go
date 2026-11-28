@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/example/flashport-mcp/internal/proxy"
+	"github.com/bigwalkdoe/flashport-mcp/internal/proxy"
 	"tailscale.com/tsnet"
 )
 
