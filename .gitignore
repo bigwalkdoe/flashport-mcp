@@ -1,0 +1,19 @@
+# Binaries
+/flashport-mcp
+flashport-mcp
+*.exe
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Go
+# (keep go.sum committed)
