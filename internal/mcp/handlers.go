@@ -1,0 +1,140 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/example/flashport-mcp/internal/proxy"
+	"github.com/example/flashport-mcp/internal/tunnel"
+)
+
+type Handlers struct {
+	Mgr *tunnel.Manager
+}
+
+func NewHandlers(mgr *tunnel.Manager) *Handlers {
+	return &Handlers{Mgr: mgr}
+}
+
+func (h *Handlers) CallTool(ctx context.Context, name string, args map[string]interface{}) (string, error) {
+	switch name {
+	case "expose_local_port":
+		return h.exposeLocalPort(ctx, args)
+	case "inspect_traffic":
+		return h.inspectTraffic(args)
+	case "replay_request":
+		return h.replayRequest(args)
+	case "list_tunnels":
+		return h.listTunnels()
+	case "kill_tunnel":
+		return h.killTunnel(args)
+	default:
+		return "", fmt.Errorf("unknown tool: %s", name)
+	}
+}
+
+func (h *Handlers) exposeLocalPort(ctx context.Context, args map[string]interface{}) (string, error) {
+	portF, ok := args["port"].(float64)
+	if !ok {
+		return "", fmt.Errorf("port is required (number)")
+	}
+	port := int(portF)
+	modeStr, _ := args["mode"].(string)
+	if modeStr == "" {
+		modeStr = "public"
+	}
+	ttl := 15
+	if v, ok := args["ttl_minutes"].(float64); ok {
+		ttl = int(v)
+	}
+	maxReq := 0
+	if v, ok := args["max_requests"].(float64); ok {
+		maxReq = int(v)
+	}
+	t, err := h.Mgr.StartTunnel(ctx, tunnel.StartOptions{
+		Port:        port,
+		Mode:        tunnel.Mode(modeStr),
+		TTLMins:     ttl,
+		MaxRequests: maxReq,
+	})
+	if err != nil {
+		return "", err
+	}
+	out := map[string]interface{}{
+		"tunnel_id":    t.ID,
+		"url":          t.URL,
+		"mode":         t.Mode,
+		"expires_at":   t.ExpiresAt.Format("2006-01-02T15:04:05Z07:00"),
+		"max_requests": t.MaxRequests,
+	}
+	b, _ := json.MarshalIndent(out, "", "  ")
+	return string(b), nil
+}
+
+func (h *Handlers) inspectTraffic(args map[string]interface{}) (string, error) {
+	tid, _ := args["tunnel_id"].(string)
+	if tid == "" {
+		return "", fmt.Errorf("tunnel_id required")
+	}
+	t := h.Mgr.Get(tid)
+	if t == nil {
+		return "", fmt.Errorf("tunnel not found")
+	}
+	limit := 5
+	if v, ok := args["limit"].(float64); ok {
+		limit = int(v)
+	}
+	statusFilter, _ := args["status_filter"].(string)
+	errorsOnly := statusFilter == "errors_only"
+	list := t.GetInspector().Ring.List(limit, errorsOnly)
+	b, _ := json.MarshalIndent(list, "", "  ")
+	return string(b), nil
+}
+
+func (h *Handlers) replayRequest(args map[string]interface{}) (string, error) {
+	tid, _ := args["tunnel_id"].(string)
+	rid, _ := args["request_id"].(string)
+	if tid == "" || rid == "" {
+		return "", fmt.Errorf("tunnel_id and request_id required")
+	}
+	t := h.Mgr.Get(tid)
+	if t == nil {
+		return "", fmt.Errorf("tunnel not found")
+	}
+	cap := t.GetInspector().Ring.Get(rid)
+	if cap == nil {
+		return "", fmt.Errorf("request not found in buffer")
+	}
+	override, _ := args["override_body"].(string)
+	status, hdrs, body, ms, err := proxy.ReplayRequest(t.GetInspector(), cap, override)
+	if err != nil {
+		return "", err
+	}
+	out := map[string]interface{}{
+		"status_code":     status,
+		"response_headers": hdrs,
+		"response_body":   body,
+		"duration_ms":     ms,
+	}
+	b, _ := json.MarshalIndent(out, "", "  ")
+	return string(b), nil
+}
+
+func (h *Handlers) listTunnels() (string, error) {
+	list := h.Mgr.List()
+	b, _ := json.MarshalIndent(list, "", "  ")
+	return string(b), nil
+}
+
+func (h *Handlers) killTunnel(args map[string]interface{}) (string, error) {
+	tid, _ := args["tunnel_id"].(string)
+	if tid == "" {
+		return "", fmt.Errorf("tunnel_id required (or 'all')")
+	}
+	err := h.Mgr.KillTunnel(tid)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf(`{"killed":"%s"}`, tid), nil
+}

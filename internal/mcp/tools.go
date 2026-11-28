@@ -1,0 +1,95 @@
+package mcp
+
+type Tool struct {
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	InputSchema interface{} `json:"inputSchema"`
+}
+
+func ListTools() []Tool {
+	return []Tool{
+		{
+			Name:        "expose_local_port",
+			Description: "Open an ephemeral tunnel to 127.0.0.1:<port> (public webhook URL or p2p tsnet).",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"port": map[string]interface{}{
+						"type":        "integer",
+						"minimum":     1,
+						"maximum":     65535,
+						"description": "Localhost port to expose.",
+					},
+					"mode": map[string]interface{}{
+						"type":        "string",
+						"enum":        []string{"public", "p2p"},
+						"default":     "public",
+						"description": "'public' or 'p2p'.",
+					},
+					"ttl_minutes": map[string]interface{}{
+						"type":        "integer",
+						"minimum":     1,
+						"maximum":     60,
+						"default":     15,
+						"description": "Auto-destruct minutes.",
+					},
+					"max_requests": map[string]interface{}{
+						"type":        "integer",
+						"minimum":     1,
+						"description": "Auto-close after N requests (optional).",
+					},
+				},
+				"required": []string{"port"},
+			},
+		},
+		{
+			Name:        "inspect_traffic",
+			Description: "Get captured HTTP requests for a tunnel.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"tunnel_id": map[string]interface{}{"type": "string"},
+					"limit":     map[string]interface{}{"type": "integer", "minimum": 1, "maximum": 50, "default": 5},
+					"status_filter": map[string]interface{}{
+						"type":    "string",
+						"enum":    []string{"all", "errors_only"},
+						"default": "all",
+					},
+				},
+				"required": []string{"tunnel_id"},
+			},
+		},
+		{
+			Name:        "replay_request",
+			Description: "Replay a captured request to local app.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"tunnel_id":     map[string]interface{}{"type": "string"},
+					"request_id":    map[string]interface{}{"type": "string"},
+					"override_body": map[string]interface{}{"type": "string"},
+				},
+				"required": []string{"tunnel_id", "request_id"},
+			},
+		},
+		{
+			Name:        "list_tunnels",
+			Description: "List active tunnels.",
+			InputSchema: map[string]interface{}{
+				"type":       "object",
+				"properties": map[string]interface{}{},
+			},
+		},
+		{
+			Name:        "kill_tunnel",
+			Description: "Kill a tunnel by id or 'all'.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"tunnel_id": map[string]interface{}{"type": "string"},
+				},
+				"required": []string{"tunnel_id"},
+			},
+		},
+	}
+}

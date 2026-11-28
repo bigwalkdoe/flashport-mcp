@@ -1,0 +1,16 @@
+{
+  "name": "flashport-mcp",
+  "version": "0.1.0",
+  "description": "Ephemeral MCP tunneling server for AI coding agents",
+  "bin": {
+    "flashport-mcp": "bin/flashport-mcp.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/example/flashport-mcp"
+  }
+}
