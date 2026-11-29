@@ -115,6 +115,7 @@ func readLimited(r io.Reader, limit int64) ([]byte, bool) {
 type Inspector struct {
 	TargetBase string // e.g. http://127.0.0.1:3000
 	Ring       *RingBuffer
+	OnRequest  func()
 }
 
 func NewInspector(targetPort int) *Inspector {
@@ -231,6 +232,9 @@ func (ins *Inspector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	capReq.rawBody = reqBodyBytes
 
 	ins.Ring.Add(capReq)
+	if ins.OnRequest != nil {
+		ins.OnRequest()
+	}
 }
 
 func itoa(i int) string {

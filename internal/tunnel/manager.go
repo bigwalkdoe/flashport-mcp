@@ -129,6 +129,17 @@ func (m *Manager) StartTunnel(ctx context.Context, opts StartOptions) (*Tunnel, 
 		inspector:   ins,
 		cancel:      cancel,
 	}
+	if opts.MaxRequests > 0 {
+		ins.OnRequest = func() {
+			m.mu.Lock()
+			t.reqCount++
+			shouldKill := t.reqCount >= t.MaxRequests
+			m.mu.Unlock()
+			if shouldKill {
+				_ = m.KillTunnel(t.ID)
+			}
+		}
+	}
 
 	var publicURL string
 	var err error
