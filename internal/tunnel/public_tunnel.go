@@ -47,10 +47,16 @@ func startPublicTunnel(ctx context.Context, port int, ins *proxy.Inspector) (str
 	}
 
 	urlCh := make(chan string, 1)
+	recent := make([]string, 0, 20)
 	go func() {
 		scanner := bufio.NewScanner(stdout)
 		for scanner.Scan() {
-			if m := cfURLRe.FindString(scanner.Text()); m != "" {
+			line := scanner.Text()
+			recent = append(recent, line)
+			if len(recent) > 20 {
+				recent = recent[1:]
+			}
+			if m := cfURLRe.FindString(line); m != "" {
 				select {
 				case urlCh <- m:
 				default:
@@ -61,7 +67,12 @@ func startPublicTunnel(ctx context.Context, port int, ins *proxy.Inspector) (str
 	go func() {
 		scanner := bufio.NewScanner(stderr)
 		for scanner.Scan() {
-			if m := cfURLRe.FindString(scanner.Text()); m != "" {
+			line := scanner.Text()
+			recent = append(recent, line)
+			if len(recent) > 20 {
+				recent = recent[1:]
+			}
+			if m := cfURLRe.FindString(line); m != "" {
 				select {
 				case urlCh <- m:
 				default:
@@ -81,7 +92,11 @@ func startPublicTunnel(ctx context.Context, port int, ins *proxy.Inspector) (str
 	case <-time.After(25 * time.Second):
 		_ = cmd.Process.Kill()
 		_ = srv.Shutdown(context.Background())
-		return "", fmt.Errorf("timeout waiting for cloudflared URL (is cloudflared installed and working?)")
+		msg := "timeout waiting for cloudflared URL (is cloudflared installed and working?)"
+		if len(recent) > 0 {
+			msg += " recent output: " + recent[len(recent)-1]
+		}
+		return "", fmt.Errorf("%s", msg)
 	case <-ctx.Done():
 		_ = cmd.Process.Kill()
 		_ = srv.Shutdown(context.Background())
